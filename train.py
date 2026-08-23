@@ -1,0 +1,226 @@
+import random
+import json
+import os
+
+class Train():
+    def __init__(self):
+        self.number:str # 火车编号
+        self.type:str # 火车类型
+        self.line:str # 标识火车运行的线路
+        self.speed:int # 记录火车运行速度
+        self.interval:str # 标识当前所在的区间
+        self.distance:int = 0 # 记录当前区间的剩余距离
+        self.station:str # 标识当前所在站点
+        self.stop:int # 标识在该站点停顿时长
+        self.active:bool # 记录火车是否停运
+        self.seat:dict # 记录座位占用情况
+        self.loop:bool # 检测是否是环线
+        self.status:str # 记载当前状态，station为再站点，prepare为准备出发，interval为区间行驶
+        self.station_list:list = [] # 记录站点列表
+
+    def query_interval(self,line_info,interval_info) -> str: # 返回这个区间的名称
+        """在站点时，用于查询列车将驶入的区间"""
+        number = self.station_list.index(self.station)
+        next_station = self.station_list[number+1] # 获取下一站
+        for k,v in interval_info.items():
+            if self.station in v["station"] and next_station in v["station"]: # 根据两端站点确定区间
+                return k
+                
+    def query_station(self,line_info,interval_info) -> str:
+        """在区间时，用于查询列车将驶入的站点"""
+        # 循环线路列表，获取站点列表
+        for i in line_info:
+            if i["name"] == self.line:
+                station_list = i["station"] # 获取两端站点
+                break
+            
+        number = 0 
+        # 循环区间列表，获取站点信息
+        for k,v in interval_info.items():
+            if k == self.interval: # 取得区间站点数据
+                interval_station = v["station"]
+                break
+
+        # 按顺序取第二个即可
+        for i in station_list:
+            if i in interval_station:
+                number += 1 
+            if number == 2:
+                return i
+
+    def __arrive_station(self,status_pool):
+        """到达站点，即驶出区间"""
+        interval:str = self.query_interval(status_pool.line_info,status_pool.interval_info) # 查询区间
+        self.station = self.query_station(status_pool.line_info,status_pool.interval_info) # 查询站点
+        self.stop = random.randint(3,5)
+        self.status = "station"
+        status_pool.interval_info[interval]["active"] = False # 将区间标为flase
+        return {"message":f"{self.number}列车到达{self.station}站,将会停留{self.stop}分钟","action":""}
+
+    def __check_set_off(self,status_pool) -> str:
+        """prepare状态下是否可出发检测"""
+        if status_pool.interval_info[self.interval]["active"] == False: # 检测是否可出发
+            status_pool.interval_info[self.interval]["active"] = False
+            self.status = "interval"
+            return {"message":f"延迟发车的{self.number}列车在{self.station}发车","action":""}
+        return {"message":"","action":""}
+
+    def __leave_station(self,status_pool) -> str:
+        """离开站点，即驶入区间"""
+        if self.station != self.station_list[-1] or self.loop:
+            interval:str = self.query_interval(status_pool.line_info,status_pool.interval_info)
+
+            self.interval = interval # 更新区间名称
+            self.distance = status_pool.interval_info[interval]["distance"] # 获取区间距离
+            
+            if status_pool.interval_info[interval]["active"] == True: # 检测区间是否占用
+                self.status = "prepare" # 占用时状态改为准备
+                return {"message":f"{self.number}列车在{self.station}站,因{self.interval}区间被其他列车占用,延迟发车","action":""}
+            else:
+                self.status = "interval"
+                status_pool.interval_info[interval]["active"] = True # 更改全局区间占用
+                return {"message":f"{self.number}列车在{self.station}站发车,目前处于{self.interval}区间","action":""}
+        else:
+            return {"message":f"{self.number}列车到达终点站{self.station},销毁{self.number}列车实例","action":"remove"}
+
+    def run(self,status_pool) -> str:
+        """列车运行计算"""
+        if self.station_list == []:
+            for i in status_pool.line_info:
+                if i["name"] == self.line:
+                    self.station_list = i["station"] # 获取站点列表
+                    break
+        print(f"距离下一站的距离:{self.distance}")
+        if self.status == "station":
+            self.stop -= 1 # 停站状态，每刻停站时间-1
+            if self.stop == 0:
+                return self.__leave_station(status_pool) # 时间归零时调用离站函数
+            else:
+                return {"message":"","action":""}
+
+        elif self.status == "prepare":
+            return self.__check_set_off(status_pool)
+
+        elif self.status == "interval":
+            self.distance -= self.speed # 行驶状态,每tick距离减一次速度
+            if self.distance <= 0:
+                return self.__arrive_station(status_pool)
+            else:
+                return {"message":"","action":""}
+        else:
+            return {"message":"","action":""}
+
+
+class StatusPool():
+    def __init__(self):
+        self.train_list:list = [] # 存储列车实例
+        self.used_number:list = [] # 标记已被使用的编号
+        self.can_use_number:list = [] # 标记可使用的列车编号
+        self.max_number:int = 0 # 最大允许同时存在的列车数
+        self.line_dict:dict = {} # 路线编号名称对应表
+        self.free_line:list = [] # 记录空闲线路
+
+
+        with open(os.path.join("info","info.json"),'r') as f:
+            self.info = json.load(f)
+            self.line_dict = self.info["line_dict"] # 映射表读取
+            for k in self.line_dict.keys():
+                self.free_line.append(k) # 计算空闲线路
+
+        with open(os.path.join("info","journey.json")) as f:
+            info:dict = json.load(f)
+        self.line_info = info["line"] # 记载线路信息
+        self.interval_info = info["interval"] # 记载区间信息
+
+        with open(os.path.join("info","train.json"),'r') as f:
+            self.train:dict = json.load(f)
+
+    def __create(self,train_type:str,train_number:str,line:str) -> Train:
+        """创建列车实例"""
+
+        # 根据列车类型创建列车实例
+        train = Train()
+        train.type = train_type
+        train.line = line
+
+        condition = False
+
+        for i in self.line_info: # 循环路线列表
+            if i["name"] == line: # 确定路线
+                train.station = i["station"][0] # 先解析其中的线路字典，然后根据传入的路线编号取第一站定位起始站
+                if i["loop"]:
+                    train.loop = True
+                else: train.loop = False
+
+        train.stop = 5 # 始发站固定5分钟
+        train.speed = self.train[train_type]["speed"]
+        train.active = True
+        train.status = "station"
+        train.seat = self.train[train_type]["carriage"]
+        train.number = train_number
+
+        return train
+
+    def add_train(self,train_type:str,train_number:str,line:str) -> dict:
+        """添加列车"""
+        if train_number not in self.used_number and train_number in self.can_use_number: # 判断列车编号是否可使用
+            if len(self.used_number) <= self.max_number: # 判断列车数是否抵达上限
+                self.train_list.append(self.__create(train_type,train_number,line)) #创建火车实例并添加到实例列表中
+                self.used_number.append(train_number) # 将编号加入已使用列表
+                self.can_use_number.remove(train_number) # 将编号从未使用列表中删除
+
+                return {"code":200, "message":f"成功添加编号为{train_number}的列车,类型为{train_type}"} # 标识添加成功
+            else:
+                return {"code":400, "message": f"无法添加新的列车,因为列车数已到达上限!"}
+        else:
+            return {"code":400, "message": f"无法添加编号为{train_number}的列车,该编号可能已被使用!"} # 标识创建失败
+
+    def remove_train(self,train:Train):
+        """移除列车实例"""
+        number = train.number # 将编号单独提出到内存
+        line = train.line # 将路线单独提出到内存
+        self.free_line.append(line) # 将线路加入空闲线路
+        self.train_list.remove(train) # 移除整个实例
+        self.can_use_number.append(number) # 编号加入可用队列
+        self,self.used_number.remove(number) # 编号移出不可用队列
+
+    def train_run(self,status_pool):
+        """批处理火车运行""" # 此处run全部返回字典，格式为{message:value,action:value}
+        message_list = []
+        for i in self.train_list:
+            result = i.run(status_pool)
+            message = result["message"]
+            if message != "":
+                message_list.append(message)
+            if result["action"] == "remove": # 列车到站时，对外抛出action:remove
+                self.remove_train(i)
+
+        return message_list
+
+def random_train_number(status_pool:StatusPool) -> dict:
+    """随机编号选取器，需传入当前状态机"""
+    try:
+        if len(status_pool.can_use_number) == 1:
+            number = 0 # 当只有一个元素时，强制索引为0
+        elif len(status_pool.can_use_number) == 0:
+            return {"code":400, "message": f"无法选取新的编号,因为没有空闲编号!"} # 可用列表无编号时则直接返回
+        else:
+            number = random.randint(0,len(status_pool.can_use_number)) - 1 # 先随机选取索引,-1防止越界访问
+    except Exception as e:
+        return {"code":400,"message":f"发生未知错误:{e}"}
+
+    return {"code":200,"message":status_pool.can_use_number[number]}
+
+def random_line(status_pool:StatusPool) -> dict:
+    """随机线路选取器，需传入当前状态机"""
+    if len(status_pool.free_line) == 0:
+        return {"code":400,"message":"无法选取线路，因为当前没有空闲线路!"}
+    elif len(status_pool.free_line) == 1:
+        line = status_pool.free_line[0]  # 先保存数据
+        status_pool.free_line.remove(line) # 从空闲线路中移除
+        return {"code":200,"message":f"{line}"}
+    else:
+        number = random.randint(1,len(status_pool.free_line)) - 1 # -1防止越界访问
+        line = status_pool.free_line[number]  # 先保存数据
+        status_pool.free_line.remove(line) # 从空闲线路中移除
+        return {"code":200,"message":f"{line}"}

@@ -1,0 +1,10 @@
+{   
+    "log":{
+        "level": "info",
+        "format": "%(asctime)s [%(levelname)s]: %(message)s",
+        "datefmt":"[%Y-%m-%d %H:%M:%S]"
+    },
+    "settings":{
+        "max_train_number":6
+    }
+}
