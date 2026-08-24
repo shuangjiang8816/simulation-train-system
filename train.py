@@ -1,6 +1,21 @@
 import random
 import json
 import os
+import logging
+
+# 读取配置文件
+with open("config.json", 'r') as f:
+    config = json.load(f)
+    log_config = config["log"]
+# 分配log配置
+if log_config["level"] == "info": level = logging.INFO
+elif log_config["level"] == "debug": level = logging.DEBUG
+logging.basicConfig(
+    level = level,
+    format = log_config["format"],
+    datefmt = log_config["datefmt"]
+)
+log = logging.getLogger(__name__)
 
 class Train():
     def __init__(self):
@@ -8,7 +23,7 @@ class Train():
         self.type:str # 火车类型
         self.line:str # 标识火车运行的线路
         self.speed:int # 记录火车运行速度
-        self.interval:str # 标识当前所在的区间
+        self.interval:str = "" # 标识当前所在的区间
         self.distance:int = 0 # 记录当前区间的剩余距离
         self.station:str # 标识当前所在站点
         self.stop:int # 标识在该站点停顿时长
@@ -17,6 +32,26 @@ class Train():
         self.loop:bool # 检测是否是环线
         self.status:str # 记载当前状态，station为再站点，prepare为准备出发，interval为区间行驶
         self.station_list:list = [] # 记录站点列表
+
+    def package(self,need_list:list):
+        """打包函数，根据需求列表返回类内容"""
+        result:dict = {}
+        for i in need_list:
+            if i == "type": result[i] = self.type
+            elif i == "line": result[i] = self.line
+            elif i == "stop": result[i] = self.stop
+            elif i == "seat": result[i] = self.seat
+            elif i == "loop": result[i] = self.loop
+            elif i == "speed": result[i] = self.speed
+            elif i == "number": result[i] = self.number
+            elif i == "active": result[i] = self.active
+            elif i == "status": result[i] = self.status
+            elif i == "station": result[i] = self.station
+            elif i == "interval": result[i] = self.interval
+            elif i == "distance": result[i] = self.distance
+            elif i == "station_list": result[i] = self.station_list
+            else: result[i] = None
+        return result
 
     def query_interval(self,line_info,interval_info) -> str: # 返回这个区间的名称
         """在站点时，用于查询列车将驶入的区间"""
@@ -28,27 +63,21 @@ class Train():
                 
     def query_station(self,line_info,interval_info) -> str:
         """在区间时，用于查询列车将驶入的站点"""
-        # 循环线路列表，获取站点列表
-        for i in line_info:
-            if i["name"] == self.line:
-                station_list = i["station"] # 获取两端站点
-                break
-            
-        number = 0 
         # 循环区间列表，获取站点信息
         for k,v in interval_info.items():
             if k == self.interval: # 取得区间站点数据
                 interval_station = v["station"]
                 break
 
+        number = 0 
         # 按顺序取第二个即可
-        for i in station_list:
+        for i in self.station_list:
             if i in interval_station:
                 number += 1 
             if number == 2:
                 return i
 
-    def __arrive_station(self,status_pool):
+    def __arrive_station(self,status_pool) -> dict:
         """到达站点，即驶出区间"""
         interval:str = self.query_interval(status_pool.line_info,status_pool.interval_info) # 查询区间
         self.station = self.query_station(status_pool.line_info,status_pool.interval_info) # 查询站点
@@ -57,7 +86,7 @@ class Train():
         status_pool.interval_info[interval]["active"] = False # 将区间标为flase
         return {"message":f"{self.number}列车到达{self.station}站,将会停留{self.stop}分钟","action":""}
 
-    def __check_set_off(self,status_pool) -> str:
+    def __check_set_off(self,status_pool) -> dict:
         """prepare状态下是否可出发检测"""
         if status_pool.interval_info[self.interval]["active"] == False: # 检测是否可出发
             status_pool.interval_info[self.interval]["active"] = False
@@ -65,7 +94,7 @@ class Train():
             return {"message":f"延迟发车的{self.number}列车在{self.station}发车","action":""}
         return {"message":"","action":""}
 
-    def __leave_station(self,status_pool) -> str:
+    def __leave_station(self,status_pool) -> dict:
         """离开站点，即驶入区间"""
         if self.station != self.station_list[-1] or self.loop:
             interval:str = self.query_interval(status_pool.line_info,status_pool.interval_info)
@@ -90,7 +119,7 @@ class Train():
                 if i["name"] == self.line:
                     self.station_list = i["station"] # 获取站点列表
                     break
-        print(f"距离下一站的距离:{self.distance}")
+        log.debug(f"距离下一站的距离:{self.distance}m")
         if self.status == "station":
             self.stop -= 1 # 停站状态，每刻停站时间-1
             if self.stop == 0:

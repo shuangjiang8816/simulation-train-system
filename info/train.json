@@ -1,6 +1,6 @@
 {
     "small":{
-        "speed":15,
+        "speed":300,
         "carriage_number": 3,
         "carriage":[
             {"type":"normal","seat":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]},
@@ -9,7 +9,7 @@
         ]
     },
     "medium":{
-        "speed":20,
+        "speed":350,
         "carriage_number": 4,
         "carriage":[
             {"type":"normal","seat":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]},
@@ -19,7 +19,7 @@
         ]
     },
     "huge":{
-        "speed":15,
+        "speed":300,
         "carriage_number": 5,
         "carriage":[
             {"type":"normal","seat":[[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0],[0,0]]},

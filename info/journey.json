@@ -82,57 +82,57 @@
     "interval":{
         "THI1":{
             "station":["THS1","THS9"],
-            "distance":1000,
+            "distance":10000,
             "active":false
         },
         "THI2":{
             "station":["THS8","THS9"],
-            "distance":1500,
+            "distance":15000,
             "active":false
         },
         "THI3":{
             "station":["THS8","THS7"],
-            "distance":1500,
+            "distance":15000,
             "active":false
         },
         "THI4":{
             "station":["THS7","THS6"],
-            "distance":1000,
+            "distance":10000,
             "active":false
         },
         "THI5":{
             "station":["THS6","THS5"],
-            "distance":1000,
+            "distance":10000,
             "active":false
         },
         "THI6":{
             "station":["THS5","THS2"],
-            "distance":3000,
+            "distance":30000,
             "active":false
         },
         "THI7":{
             "station":["THS4","THS2"],
-            "distance":2300,
+            "distance":23000,
             "active":false
         },
         "THI8":{
             "station":["THS4","THS1"],
-            "distance":1000,
+            "distance":10000,
             "active":false
         },
         "THI9":{
             "station":["THS1","THS3"],
-            "distance":2500,
+            "distance":25000,
             "active":false
         },
         "THI10":{
             "station":["THS3","THS7"],
-            "distance":1500,
+            "distance":15000,
             "active":false
         },
         "THI11":{
             "station":["THS7","THS2"],
-            "distance":2000,
+            "distance":20000,
             "active":false
         }
     }
