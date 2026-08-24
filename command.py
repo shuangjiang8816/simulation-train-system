@@ -7,7 +7,7 @@ with open(os.path.join("info","command.json"),'r') as f:
 
 def look(status_pool:train.StatusPool,command_list:list) -> dict:
     """look命令解析函数"""
-    info:dict = {"message":""}
+    info:dict = {"type":"info","message":""}
     if len(command_list) == 1:
         info["message"] = "你可以使用look help来获取更多帮助信息"
     else:
@@ -21,7 +21,7 @@ def look(status_pool:train.StatusPool,command_list:list) -> dict:
 
 def query(status_pool:train.StatusPool,command_list:list) -> dict:
     """query命令解析函数"""
-    info:dict = {"message":""}
+    info:dict = {"type":"info","message":""}
     if len(command_list) == 1:
         info["message"] = "你可以使用query help来获取更多帮助信息"
     else:

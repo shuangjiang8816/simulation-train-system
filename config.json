@@ -5,6 +5,7 @@
         "datefmt":"[%Y-%m-%d %H:%M:%S]"
     },
     "settings":{
-        "max_train_number":6
+        "max_train_number":6,
+        "tick_time":1
     }
 }
