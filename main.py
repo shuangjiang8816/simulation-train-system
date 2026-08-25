@@ -17,13 +17,19 @@ setting.load_config() # setting类需要调用load_config()初始化
 
 setting.log_system.debug("开始初始化...")
 
+with open(os.path.join("info","journey.json")) as f:
+    journey:dict = json.load(f)
+with open(os.path.join("info","info.json"),'r') as f:
+    info = json.load(f)
+with open(os.path.join("info","train.json"),'r') as f:
+    train_info = json.load(f)
+
 # 创建一个状态机
-status_pool = train.StatusPool()
+status_pool = train.StatusPool(info,journey,train_info)
 status_pool.max_number = setting.config["settings"]["max_train_number"]
 
 # 读取配置文件
-with open(os.path.join("info","info.json"),'r') as f:
-    info = json.load(f)
+
 status_pool.line_status = info["line_dict"]
 status_pool.can_use_number = info["train_number"]
 
@@ -51,6 +57,8 @@ def command_thread():
                 log_list.append(command.look(status_pool,command_list))
             elif command_list[0] == "query":
                 log_list.append(command.query(status_pool,command_list))
+            elif command_list[0] == "tick":
+                log_list.append(command.tick(setting,command_list))
             elif command_list[0] == "reload":
                 setting.load_config()
                 log_list.append({"type":"info","message":"重载成功!部分设置需等待下一刻或者当前实例销毁后生效!"})
@@ -95,6 +103,7 @@ status_pool.tick = 0
 
 def main(): 
     while True:
+        start = time.time()
         info:list = [] # 循环内创建确保每次循环清空列表
         status_pool.tick += 1
         # 每次循环尝试添加一辆列车
@@ -128,17 +137,19 @@ def main():
 
         message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
 
+        for i in message_list:
+            info.append(i)
+
         post_thread = threading.Thread(target=post,daemon=True)
         post_thread.start()
-        
-        for i in message_list:
-            info.append({"type":"info","message":i})
 
         # 日志统一处理
         render(info)
 
         # 每次循环休眠
-        time.sleep(setting.tick_time)
+        run_time = time.time()-start # 时间矫正
+        if setting.tick_time > run_time:
+            time.sleep(setting.tick_time - run_time)
 
 main()
 setting.log.info("进程已结束")

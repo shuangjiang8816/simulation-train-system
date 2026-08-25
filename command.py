@@ -1,13 +1,15 @@
 import os
 import json
 import train
+import settings
 
 with open(os.path.join("info","command.json"),'r') as f:
     command_help = json.load(f)
 
+info:dict = {"type":"info","message":""} # 提为全局变量，起模板作用
+
 def look(status_pool:train.StatusPool,command_list:list) -> dict:
     """look命令解析函数"""
-    info:dict = {"type":"info","message":""}
     if len(command_list) == 1:
         info["message"] = "你可以使用look help来获取更多帮助信息"
     else:
@@ -21,7 +23,6 @@ def look(status_pool:train.StatusPool,command_list:list) -> dict:
 
 def query(status_pool:train.StatusPool,command_list:list) -> dict:
     """query命令解析函数"""
-    info:dict = {"type":"info","message":""}
     if len(command_list) == 1:
         info["message"] = "你可以使用query help来获取更多帮助信息"
     else:
@@ -33,10 +34,29 @@ def query(status_pool:train.StatusPool,command_list:list) -> dict:
                     if i.number == command_list [2]:
                         info["message"] =  f"{i.number}列车信息:\n\t列车规格:{i.type}\n\t列车所行驶的线路:{i.line}\n\t运行情况:{i.active}\n\t列车位置:{i.interval}区间,距离下一站{i.distance/1000}km\n\t是否为环线:{i.loop}"
                         break
-        elif command_list[1] == "tick":
-            info["message"] = f"当前经过的刻数:{status_pool.tick}"
 
         elif command_list[1] == "help":
             info["message"] = f"\n{'='*30}\n{command_help['query']}\n{'='*30}"
 
+    return info
+
+def tick(setting:settings.Settings,command_list:list) -> dict:
+    """tick命令解析函数"""
+    command_list_long = len(command_list)
+    if command_list_long == 1:
+        info["message"] = "你可以使用tick help来获取帮助"
+    else:
+        if command_list[1] == "rate":
+            if command_list_long == 3: # 命令合法性校验
+                tick_number = command_list[2]
+                try:
+                    tick_number = float(tick_number)
+                    setting.tick_time = tick_number
+                    info["message"] = f"已将模拟器的速率修改为{setting.tick_time}秒/刻，请等待下一刻生效"
+                except Exception as e:
+                    info["message"] = "错误,第三个参数不合法!"
+            else:
+                info["message"] = "错误，缺少第三个参数"
+        elif command_list[1] == "help":
+            info["message"] = f"\n{'='*30}\n{command_help['tick']}\n{'='*30}"
     return info
