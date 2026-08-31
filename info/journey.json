@@ -1,0 +1,139 @@
+{
+    "line":[
+        {
+            "name":"THL1s", 
+            "station": [
+                "THS1",
+                "THS4",
+                "THS2",
+                "THS5",
+                "THS6",
+                "THS7",
+                "THS8",
+                "THS9",
+                "THS1"
+            ],
+            "active": true,
+            "loop":true
+        },
+        {
+            "name":"THL1n",
+            "station": [
+                "THS1",
+                "THS9",
+                "THS8",
+                "THS7",
+                "THS6",
+                "THS5",
+                "THS2",
+                "THS5",
+                "THS1"
+            ],
+            "active": true,
+            "loop":true
+        },
+        {
+            "name":"THL2s",
+            "station": [
+                "THS1",
+                "THS3",
+                "THS7",
+                "THS6",
+                "THS5"
+            ],
+            "active": true,
+            "loop":false
+        },
+        {
+            "name":"THL2n",
+            "station": [
+                "THS5",
+                "THS6",
+                "THS7",
+                "THS3",
+                "THS1"
+            ],
+            "active": true,
+            "loop":false
+        },
+        {
+            "name":"THL3s",
+            "station": [
+                "THS6",
+                "THS7",
+                "THS2",
+                "THS4"
+            ],
+            "active": true,
+            "loop":false
+        },
+        {
+            "name":"THL3n",
+            "station": [
+                "THS4",
+                "THS2",
+                "THS7",
+                "THS6"
+            ],
+            "active": true,
+            "loop":false
+        }
+    ],
+    "interval":{
+        "THI1":{
+            "station":["THS1","THS9"],
+            "distance":10000,
+            "active":false
+        },
+        "THI2":{
+            "station":["THS8","THS9"],
+            "distance":15000,
+            "active":false
+        },
+        "THI3":{
+            "station":["THS8","THS7"],
+            "distance":15000,
+            "active":false
+        },
+        "THI4":{
+            "station":["THS7","THS6"],
+            "distance":10000,
+            "active":false
+        },
+        "THI5":{
+            "station":["THS6","THS5"],
+            "distance":10000,
+            "active":false
+        },
+        "THI6":{
+            "station":["THS5","THS2"],
+            "distance":30000,
+            "active":false
+        },
+        "THI7":{
+            "station":["THS4","THS2"],
+            "distance":23000,
+            "active":false
+        },
+        "THI8":{
+            "station":["THS4","THS1"],
+            "distance":10000,
+            "active":false
+        },
+        "THI9":{
+            "station":["THS1","THS3"],
+            "distance":25000,
+            "active":false
+        },
+        "THI10":{
+            "station":["THS3","THS7"],
+            "distance":15000,
+            "active":false
+        },
+        "THI11":{
+            "station":["THS7","THS2"],
+            "distance":20000,
+            "active":false
+        }
+    }
+}
