@@ -1,0 +1,5 @@
+{
+    "look": "look命令,用于查看系统运行情况\n用法: \n look train 查看正在运行的列车\n look free_line 查看当前空闲线路",
+    "query":"query命令,用于查询具体实例的数据\n用法: \n query train <train.id>查看具体列车实例运行数据",
+    "tick":"tick命令,用于修改模拟器运行速率,目前支持rate功能,允许用户指定每刻之间的间隔"
+}
