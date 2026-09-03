@@ -100,7 +100,8 @@ class Train():
                 status_pool.interval_info[interval]["active"] = True # 更改全局区间占用
                 log_dict = {"type":"info","message":f"{self.number}列车在{self.station}站发车,目前处于{self.interval}区间","action":""}
         else:
-            log_dict = {"type":"info","message":f"{self.number}列车到达终点站{self.station},销毁{self.number}列车实例","action":"remove"}
+            self.stop = 5 # 模拟列车掉头
+            log_dict = {"type":"info","message":f"{self.number}列车到达终点站{self.station},{self.number}准备返回","action":"restart"}
         return log_dict
 
     def run(self,status_pool) -> str:
@@ -130,6 +131,7 @@ class StatusPool():
         self.train_list:list = [] # 存储列车实例
         self.used_number:list = [] # 标记已被使用的编号
         self.can_use_number:list = [] # 标记可使用的列车编号
+        self.opposite_line_dict:dict = {} # 取同线路对向车辆
         self.max_number:int = 0 # 最大允许同时存在的列车数
         self.line_dict:dict = {} # 路线编号名称对应表
         self.free_line:list = [] # 记录空闲线路
@@ -141,6 +143,13 @@ class StatusPool():
         self.line_dict = info["line_dict"] # 映射表读取
         for k in self.line_dict.keys():
             self.free_line.append(k) # 计算空闲线路
+
+        # 计算对向线路表
+        for a in self.free_line:
+            for b in self.free_line:
+                if a != b and a[:-1] == b[:-1]:
+                    self.opposite_line_dict[a] = b
+                    break
 
     def __create(self,train_type:str,train_number:str,line:str) -> Train:
         """创建列车实例"""
@@ -190,6 +199,11 @@ class StatusPool():
         self.can_use_number.append(number) # 编号加入可用队列
         self.used_number.remove(number) # 编号移出不可用队列
 
+    def restart_tarin(self,train:Train):
+        train.line = self.opposite_line_dict[train.line] # 取反向线路
+        train.distance = self.interval_info[train.interval]["distance"] # 取距离
+        train.station_list.reverse() # 倒转列表
+
     def train_run(self,status_pool):
         """批处理火车运行""" # 此处run返回列表，格式为[{message:value,action:value}]
         message_list = []
@@ -198,8 +212,10 @@ class StatusPool():
             log_list = i.run(status_pool)
             for log in log_list:
                 message_list.append(log) # 先将日志加入返回队列
-                if log["action"] == "remove": # 列车到站时，对外抛出action:remove
-                    self.remove_train(i)
+                if log["action"] == "restart":
+                    self.restart_tarin(i)
+                #if log["action"] == "remove": # 列车到站时，对外抛出action:remove
+                #    self.remove_train(i)
 
         return message_list
 

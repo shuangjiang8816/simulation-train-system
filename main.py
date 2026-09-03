@@ -1,4 +1,3 @@
-
 # 导入专属模块
 import train
 import command
@@ -7,29 +6,29 @@ import settings
 import os
 import json
 import time
+import signal
 import random
 import requests
 import threading
 
 
 setting = settings.Settings()
-setting.load_config() # setting类需要调用load_config()初始化
+setting.load_config("config.json") # setting类需要调用load_config()初始化
+
+signal.signal(signal.SIGINT,setting.quit)
+signal.signal(signal.SIGTERM,setting.quit)
 
 setting.log_system.debug("开始初始化...")
 
-with open(os.path.join("info","journey.json")) as f:
-    journey:dict = json.load(f)
-with open(os.path.join("info","info.json"),'r') as f:
-    info = json.load(f)
-with open(os.path.join("info","train.json"),'r') as f:
-    train_info = json.load(f)
+with open(os.path.join("info","journey.json")) as f: journey:dict = json.load(f)
+with open(os.path.join("info","info.json"),'r') as f: info = json.load(f)
+with open(os.path.join("info","train.json"),'r') as f: train_info = json.load(f)
 
 # 创建一个状态机
 status_pool = train.StatusPool(info,journey,train_info)
 status_pool.max_number = setting.config["settings"]["max_train_number"]
 
 # 读取配置文件
-
 status_pool.line_status = info["line_dict"]
 status_pool.can_use_number = info["train_number"]
 
@@ -37,14 +36,18 @@ setting.log_system.info("初始化完成")
 
 def render(log_list):
     """日志渲染函数"""
-
     for log in log_list:
-        if log["type"] == "info":
-            setting.log_system.info(log["message"])
-        elif log["type"] == "debug":
-            setting.log_system.debug(log["message"])
-        elif log["type"] == "error":
-            setting.log_system.error(log["message"])
+        if log["message"] != "":
+            if log["type"] == "info":   
+                setting.log_system.info(log["message"])
+            elif log["type"] == "debug":
+                setting.log_system.debug(log["message"])
+            elif log["type"] == "error":
+                setting.log_system.error(log["message"])
+            elif log["type"] == "warning":
+                setting.log_system.error(log["message"])
+            else:
+                setting.log_system.warning(f"未知的日志级别:{log["type"]},{log["message"]}")
 
 def command_thread():
     """命令线程"""
@@ -58,14 +61,14 @@ def command_thread():
             elif command_list[0] == "query":
                 log_list.append(command.query(status_pool,command_list))
             elif command_list[0] == "tick":
-                log_list.append(command.tick(setting,command_list))
+                log_list.append(command.tick(status_pool,setting,command_list))
             elif command_list[0] == "reload":
-                setting.load_config()
+                setting.load_config("config.json")
                 log_list.append({"type":"info","message":"重载成功!部分设置需等待下一刻或者当前实例销毁后生效!"})
             else:
-                log_list.append({"type":"wraning","message":"未知命令!"})
+                log_list.append({"type":"warning","message":"未知命令!"})
         else:
-            log_list.append({"type":"wraning","message":"命令为空!"})
+            log_list.append({"type":"warning","message":"命令为空!"})
 
     while True:
         log_list:list = []
@@ -102,7 +105,7 @@ def post():
 status_pool.tick = 0
 
 def main(): 
-    while True:
+    while setting.run:
         start = time.time()
         info:list = [] # 循环内创建确保每次循环清空列表
         status_pool.tick += 1
@@ -133,7 +136,7 @@ def main():
             result = status_pool.add_train(train_type, number, line)
             info.append({"type":"info","message":result["message"]})
         else:
-            info.append({"type":"info","message":"本tick内无新增列车"})
+            info.append({"type":"debug","message":"本tick内无新增列车"})
 
         message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
 
@@ -152,4 +155,4 @@ def main():
             time.sleep(setting.tick_time - run_time)
 
 main()
-setting.log.info("进程已结束")
+setting.log_system.info("进程已结束")

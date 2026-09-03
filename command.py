@@ -32,7 +32,8 @@ def query(status_pool:train.StatusPool,command_list:list) -> dict:
             else:
                 for i in status_pool.train_list:
                     if i.number == command_list [2]:
-                        info["message"] =  f"{i.number}列车信息:\n\t列车规格:{i.type}\n\t列车所行驶的线路:{i.line}\n\t运行情况:{i.active}\n\t列车位置:{i.interval}区间,距离下一站{i.distance/1000}km\n\t是否为环线:{i.loop}"
+                        result:dict = i.package(["number","type","line","active","interval","distance","loop"])
+                        info["message"] =  f"{result['number']}列车信息:\n\t列车规格:{result['type']}\t列车所行驶的线路:{result['line']}\n\t运行情况:{result['active']}\t列车位置:{result['interval']}区间,距离下一站{result['distance']/1000}km\n\t是否为环线:{result['loop']}"
                         break
 
         elif command_list[1] == "help":
@@ -40,7 +41,7 @@ def query(status_pool:train.StatusPool,command_list:list) -> dict:
 
     return info
 
-def tick(setting:settings.Settings,command_list:list) -> dict:
+def tick(status_pool:train.StatusPool,setting:settings.Settings,command_list:list) -> dict:
     """tick命令解析函数"""
     command_list_long = len(command_list)
     if command_list_long == 1:
@@ -57,6 +58,8 @@ def tick(setting:settings.Settings,command_list:list) -> dict:
                     info["message"] = "错误,第三个参数不合法!"
             else:
                 info["message"] = "错误，缺少第三个参数"
+        elif command_list[1] == "query":
+            info["message"] = f"当前经过的刻数:{status_pool.tick}"
         elif command_list[1] == "help":
             info["message"] = f"\n{'='*30}\n{command_help['tick']}\n{'='*30}"
     return info

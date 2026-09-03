@@ -6,11 +6,13 @@ class Settings:
         self.tick_time:int = 0 # 设置tick速度，单位秒，意为tick_time秒/tick
         self.log_system = None # 该字段留作log日志功能使用
         self.config:dict = {} # 配置文件
+        self.log_level:str = ""
+        self.run = True # 主循环控制
 
-    def load_config(self):
+    def load_config(self,config_path):
         """初始化，读取配置"""
         # 读取配置文件
-        with open("config.json", 'r') as f:
+        with open(config_path, 'r') as f:
             config = json.load(f)
         log_config = config["log"]
         setting_config = config["settings"]
@@ -20,8 +22,13 @@ class Settings:
         logging.basicConfig(
             level = level,
             format = log_config["format"],
-            datefmt = log_config["datefmt"]
+            datefmt = log_config["datefmt"],
+            
         )
         self.config = config
         self.tick_time = setting_config["tick_time"]
         self.log_system = logging.getLogger(__name__)
+
+    def quit(self,sig,frame):
+        self.run = False # 关闭主线程
+        self.log_system.info(f"程序正在关闭,正在等待主线程结束(当前tick结束),如果你每tick间设置时长较长,可以在确定日志保存成功后按ctrl+z结束程序")
