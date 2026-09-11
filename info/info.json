@@ -1,8 +1,15 @@
 {
-    "train_number":["T1145","T1419","H1981","H0721","T0910","H0822"],
+    "train":[
+        {"number":"T1145","type": "small"},
+        {"number":"T1419","type": "small"},
+        {"number":"H1981","type": "small"},
+        {"number":"H0721","type": "medium"},
+        {"number":"T0910","type": "medium"},
+        {"number":"H0822","type": "huge"}
+    ],
     "line_dict":{
-        "THL1s":"幻想乡环线(顺)",
-        "THL1n":"幻想乡环线(逆)",
+        "THL1s":"幻想乡环线(正向)",
+        "THL1n":"幻想乡环线(逆向)",
         "THL2s":"博丽-红魔线(正向)",
         "THL2n":"博丽-红魔线(逆向)",
         "THL3s":"妖竹线(正向)",

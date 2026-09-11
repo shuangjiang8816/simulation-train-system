@@ -28,10 +28,6 @@ with open(os.path.join("info","train.json"),'r') as f: train_info = json.load(f)
 status_pool = train.StatusPool(info,journey,train_info)
 status_pool.max_number = setting.config["settings"]["max_train_number"]
 
-# 读取配置文件
-status_pool.line_status = info["line_dict"]
-status_pool.can_use_number = info["train_number"]
-
 setting.log_system.info("初始化完成")
 
 def render(log_list):
@@ -109,34 +105,25 @@ def main():
         start = time.time()
         info:list = [] # 循环内创建确保每次循环清空列表
         status_pool.tick += 1
+
         # 每次循环尝试添加一辆列车
-        train_type_num = random.randint(0,2)
-        if train_type_num == 0:
-            train_type = "small"
-        elif train_type_num == 1:
-            train_type = "medium"
-        else:
-            train_type = "huge"
+        if status_pool.can_use_number != []:
+            train_number = random.choice(status_pool.can_use_number) # 随机选择一辆列车，选取列车字典
+            for train_info in status_pool.train_info_list:
+                if train_info["number"] == train_number:
+                    number = status_pool.train_info_list.index(train_info) # 获取索引
+                    break
+            train_dict = status_pool.train_info_list[number] # number是索引，train_dict是字典
 
-        number_dict = train.random_train_number(status_pool)
-        if number_dict["code"] == 200:
-            number = number_dict["message"]
-            info.append({"type":"info","message":number_dict["message"]})
-        else:
-            info.append({"type":"debug","message":f"无法选取编号!"})
+            line_dict = train.random_line(status_pool)
+            if line_dict["code"] == 200:
+                line = line_dict["message"]
+                info.append({"type":"debug","message":f"已选取{line_dict['message']}线路"})
+            else:
+                info.append({"type":"debug","message":line_dict["message"]})
 
-        line_dict = train.random_line(status_pool)
-        if line_dict["code"] == 200:
-            line = line_dict["message"]
-            info.append({"type":"debug","message":f"已选取{line_dict['message']}线路"})
-        else:
-            info.append({"type":"debug","message":line_dict["message"]})
-
-        if number_dict["code"] == 200 and line_dict["code"] == 200:
-            result = status_pool.add_train(train_type, number, line)
+            result = status_pool.add_train(train_dict["type"], train_dict["number"], line)
             info.append({"type":"info","message":result["message"]})
-        else:
-            info.append({"type":"debug","message":"本tick内无新增列车"})
 
         message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
 

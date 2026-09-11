@@ -133,8 +133,13 @@ class StatusPool():
         self.can_use_number:list = [] # 标记可使用的列车编号
         self.opposite_line_dict:dict = {} # 取同线路对向车辆
         self.max_number:int = 0 # 最大允许同时存在的列车数
-        self.line_dict:dict = {} # 路线编号名称对应表
-        self.free_line:list = [] # 记录空闲线路
+        self.line_dict:dict = {} # 路线编号名称对应表，下方读取
+        self.free_line:list = [] # 记录空闲线路,下方计算
+        self.tick:int = 0 # 记录当前刻数
+
+        self.train_info_list = info["train"] # 记录列车编号以及对应信息
+        for train_number in self.train_info_list:
+            self.can_use_number.append(train_number["number"]) # 将编号加入可用列表
 
         self.line_info = journey["line"] # 记载线路信息
         self.interval_info = journey["interval"] # 记载区间信息
@@ -178,6 +183,7 @@ class StatusPool():
 
     def add_train(self,train_type:str,train_number:str,line:str) -> dict:
         """添加列车"""
+        print(train_number,self.used_number,self.can_use_number) 
         if train_number not in self.used_number and train_number in self.can_use_number: # 判断列车编号是否可使用
             if len(self.used_number) <= self.max_number: # 判断列车数是否抵达上限
                 self.train_list.append(self.__create(train_type,train_number,line)) #创建火车实例并添加到实例列表中

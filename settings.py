@@ -31,4 +31,4 @@ class Settings:
 
     def quit(self,sig,frame):
         self.run = False # 关闭主线程
-        self.log_system.info(f"程序正在关闭,正在等待主线程结束(当前tick结束),如果你每tick间设置时长较长,可以在确定日志保存成功后按ctrl+z结束程序")
+        self.log_system.info(f"程序正在关闭,正在等待主线程结束(当前tick结束),如果你每tick间设置时长较长,可以按ctrl+z结束程序")
