@@ -5,6 +5,9 @@
 <br>
 部署方法：<br>
 下载源代码<br>
-删除main.py中的import reqeusts（如果你需要通过requests向其他进程报告数据的话当我没说）<br>
+```bash
+git clone https://github.com/shuangjiang8816/simulation-train-system.git
+cd simulation-train-system
+python3 main.py
+```
 确保系统中存在python解释器<br>
-python main.py
