@@ -21,9 +21,9 @@ signal.signal(signal.SIGTERM,setting.quit)
 
 setting.log_system.debug("开始初始化...")
 
-with open(os.path.join("info","journey.json")) as f: journey:dict = json.load(f)
-with open(os.path.join("info","info.json"),'r') as f: info = json.load(f)
-with open(os.path.join("info","train.json"),'r') as f: train_info = json.load(f)
+with open(os.path.join("info","journey.json")) as f: journey:dict[str, any] = json.load(f)
+with open(os.path.join("info","info.json"),'r') as f: info:dict[str, any] = json.load(f)
+with open(os.path.join("info","train.json"),'r') as f: train_info:dict[str, any] = json.load(f)
 
 # 创建一个状态机
 status_pool = train.StatusPool(info,journey,train_info)
@@ -79,15 +79,13 @@ command_thread = threading.Thread(target=command_thread,daemon=True)
 command_thread.start()
 setting.log_system.info(f"命令系统已启动")
 
-status_pool.tick = 0
-
 def control_net():
     """在主线程中管理网络通信"""
     if setting.net_mode == "": pass # 是否启用网络通信
     elif setting.net_mode == "http":
-        net.http_post(status_pool, setting.http_url, setting.http_timeout)
+        net.http_post(status_pool, setting.http_config)
     elif setting.net_mode == "udp":
-        net.udp_post(status_pool, setting.udp_ip, udp_port, setting.udp_timeout)
+        net.udp_post(status_pool, setting.udp_config)
 
 def main(): 
     while setting.run:

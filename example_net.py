@@ -1,4 +1,7 @@
-from train import StatusPool # 无实际意义，用于代码注释
+# 无实际意义，用于代码注释
+from settings import HttpConfig,UdpConfig
+from train import StatusPool
+
 
 def _get_data(status_pool:StatusPool) -> list:
     """传入实例，获取数据"""
@@ -9,15 +12,14 @@ def _get_data(status_pool:StatusPool) -> list:
     return data
 
 # 采用HTTP协议对外发送数据
-def http_post(status_pool:StatusPool,url:str,timeout:int) -> list:
+def http_post(status_pool:StatusPool,http_config: HttpConfig) -> list:
     """采用HTTP协议对外发送数据,返回日志信息"""
     import requests
     log:list = []
-
     data = _get_data(status_pool)
 
     try:
-        result = requests.post(url=url,json={"train":data},timeout=timeout)
+        result = requests.post(url=http_config.url,json={"train":data},timeout=http_config.timeout)
         if result.status_code == 200:
             log.append({"type":"info","message":"列车状态已同步"})
         else:
@@ -27,7 +29,8 @@ def http_post(status_pool:StatusPool,url:str,timeout:int) -> list:
     finally:
         return log
 
-def udp_post(status_pool:StatusPool):
+def udp_post(status_pool:StatusPool, udp_config: UdpConfig):
     """采用UDP协议对外发送数据"""    
     import socket
     client = socket.socket(socket.AF_INET,socket.SOCK_DGRAM) # 创建UDP实例
+    server_address = (udp_config.ip,udp_config.port) # 设置服务器目标IP

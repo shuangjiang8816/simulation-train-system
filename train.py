@@ -183,7 +183,6 @@ class StatusPool():
 
     def add_train(self,train_type:str,train_number:str,line:str) -> dict:
         """添加列车"""
-        print(train_number,self.used_number,self.can_use_number) 
         if train_number not in self.used_number and train_number in self.can_use_number: # 判断列车编号是否可使用
             if len(self.used_number) <= self.max_number: # 判断列车数是否抵达上限
                 self.train_list.append(self.__create(train_type,train_number,line)) #创建火车实例并添加到实例列表中
