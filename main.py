@@ -2,19 +2,20 @@
 import train
 import command
 import settings
+import example_net as net
 
 import os
 import json
 import time
 import signal
 import random
-import requests
 import threading
 
 
 setting = settings.Settings()
 setting.load_config("config.json") # setting类需要调用load_config()初始化
 
+# 信号注册
 signal.signal(signal.SIGINT,setting.quit)
 signal.signal(signal.SIGTERM,setting.quit)
 
@@ -45,6 +46,7 @@ def render(log_list):
             else:
                 setting.log_system.warning(f"未知的日志级别:{log["type"]},{log["message"]}")
 
+
 def command_thread():
     """命令线程"""
     def __command_thread(log_list):
@@ -73,32 +75,19 @@ def command_thread():
         except Exception as e:
             log_list.append({"type":"error","message":f"发生错误！{e}"})
         render(log_list)
-
 command_thread = threading.Thread(target=command_thread,daemon=True)
 command_thread.start()
 setting.log_system.info(f"命令系统已启动")
 
-url = "http://127.0.0.1:8080/api/v1/train/position"
-def post():
-    data:list = []
-    info:list = []
-
-    for i in status_pool.train_list:
-        status = i.package(["number", "type", "station","status","interval","line","distance","stop"])
-        data.append(status)
-
-    try:
-        result = requests.post(url=url,json={"train":data},timeout=1)
-        if result.status_code == 200:
-            info.append({"type":"info","message":"列车状态已同步"})
-        else:
-            info.append({"type":"warning","message":"状态同步异常:{result.text}"})
-    except Exception as e:
-        info.append({"type":"error","message":f"严重错误,请检查内网服务!:{e}"})
-    finally:
-        render(info)
-
 status_pool.tick = 0
+
+def control_net():
+    """在主线程中管理网络通信"""
+    if setting.net_mode == "": pass # 是否启用网络通信
+    elif setting.net_mode == "http":
+        net.http_post(status_pool, setting.http_url, setting.http_timeout)
+    elif setting.net_mode == "udp":
+        net.udp_post(status_pool, setting.udp_ip, udp_port, setting.udp_timeout)
 
 def main(): 
     while setting.run:
@@ -127,11 +116,12 @@ def main():
 
         message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
 
+        # 添加运行后日志到日志列表中
         for i in message_list:
             info.append(i)
 
-        post_thread = threading.Thread(target=post,daemon=True)
-        post_thread.start()
+        net_thread = threading.Thread(target=control_net,daemon=True)
+        net_thread.start()
 
         # 日志统一处理
         render(info)
