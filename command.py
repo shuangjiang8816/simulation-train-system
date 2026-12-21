@@ -1,7 +1,6 @@
 import os
 import json
 import train
-import settings
 
 with open(os.path.join("info","command.json"),'r') as f:
     command_help = json.load(f)
@@ -41,7 +40,7 @@ def query(status_pool:train.StatusPool,command_list:list) -> dict:
 
     return info
 
-def tick(status_pool:train.StatusPool,setting:settings.Settings,command_list:list) -> dict:
+def tick(status_pool:train.StatusPool,global_manager, command_list:list) -> dict:
     """tick命令解析函数"""
     command_list_long = len(command_list)
     if command_list_long == 1:
@@ -52,8 +51,8 @@ def tick(status_pool:train.StatusPool,setting:settings.Settings,command_list:lis
                 tick_number = command_list[2]
                 try:
                     tick_number = float(tick_number)
-                    setting.tick_time = tick_number
-                    info["message"] = f"已将模拟器的速率修改为{setting.tick_time}秒/刻，请等待下一刻生效"
+                    global_manager.settings_config.tick_time = tick_number
+                    info["message"] = f"已将模拟器的速率修改为{global_manager.settings_config.tick_time}秒/刻，请等待下一刻生效"
                 except Exception as e:
                     info["message"] = "错误,第三个参数不合法!"
             else:

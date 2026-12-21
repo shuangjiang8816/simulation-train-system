@@ -1,7 +1,7 @@
 # 导入专属模块
 import train
 import command
-import settings
+import manager
 import example_net as net
 
 import os
@@ -13,16 +13,16 @@ import random
 import logging
 import threading
 
+global_manager = manager.GlobalManager() # 创建全局管理器
+global_manager.load_config('config.json')
 
-setting = settings.Settings()
-setting.load_config("config.json") # setting类需要调用load_config()初始化
-logger = logging.getLogger(__name__)
+logger = logging.getLogger(__name__) # 日志初始化
 
 # 信号注册
-signal.signal(signal.SIGINT,setting.quit)
-signal.signal(signal.SIGTERM,setting.quit)
+signal.signal(signal.SIGINT, global_manager.exit_system)
+signal.signal(signal.SIGTERM, global_manager.exit_system)
 
-setting.log_system.debug("开始初始化...")
+logger.debug("开始初始化...")
 
 with open(os.path.join("info","journey.json")) as f: journey:dict[str, any] = json.load(f)
 with open(os.path.join("info","info.json"),'r') as f: info:dict[str, any] = json.load(f)
@@ -30,9 +30,9 @@ with open(os.path.join("info","train.json"),'r') as f: train_info:dict[str, any]
 
 # 创建一个状态机
 status_pool = train.StatusPool(info,journey,train_info)
-status_pool.max_number = setting.config["settings"]["max_train_number"]
+status_pool.max_number = global_manager.settings_config.max_train_number
 
-setting.log_system.info("初始化完成")
+logger.info("初始化完成")
 
 def render(log_list):
     """日志渲染函数"""
@@ -62,9 +62,9 @@ def command_thread():
             elif command_list[0] == "query":
                 log_list.append(command.query(status_pool,command_list))
             elif command_list[0] == "tick":
-                log_list.append(command.tick(status_pool,setting,command_list))
+                log_list.append(command.tick(status_pool,global_manager,command_list))
             elif command_list[0] == "reload":
-                setting.load_config("config.json")
+                global_manager.load_config("config.json")
                 log_list.append({"type":"info","message":"重载成功!部分设置需等待下一刻或者当前实例销毁后生效!"})
             else:
                 log_list.append({"type":"warning","message":"未知命令!"})
@@ -80,15 +80,17 @@ def command_thread():
         render(log_list)
 command_thread = threading.Thread(target=command_thread,daemon=True)
 command_thread.start()
-setting.log_system.info(f"命令系统已启动")
+logger.info(f"命令系统已启动")
 
 def control_net():
     """在主线程中管理网络通信"""
-    if setting.net_mode == "": pass # 是否启用网络通信
-    elif setting.net_mode == "http":
-        net.http_post(status_pool, setting.http_config)
-    elif setting.net_mode == "udp":
-        net.udp_post(status_pool, setting.udp_config)
+    net_config = global_manager.net_config
+
+    if net_config.mode == "": pass # 是否启用网络通信
+    elif net_config.mode == "http":
+        net.http_post(status_pool, net_config.http_config)
+    elif net_config.mode == "udp":
+        net.udp_post(status_pool, net_config.udp_config)
 
 def main(): 
     start = time.time()
@@ -128,14 +130,14 @@ def main():
 
     # 每次循环休眠
     run_time = time.time()-start # 时间矫正
-    if setting.tick_time > run_time:
-        time.sleep(setting.tick_time - run_time)
+    if global_manager.settings_config.tick_time > run_time:
+        time.sleep(global_manager.settings_config.tick_time - run_time)
 
 
 try:
-    while setting.run:
+    while global_manager.run:
         main()
 except SystemExit:
-    setting.log_system.info("进程已结束，退出代码为0")
+    logger.info("进程已结束，退出代码为0")
     sys.exit(0)
 

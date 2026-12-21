@@ -6,16 +6,18 @@
     },
     "settings":{
         "max_train_number":6,
-        "tick_time":1,
-        "net_mode":"http"
+        "tick_time":1
     },
-    "http_settings":{
-        "url":"http://127.0.0.1:8080/api/v1/train/position",
-        "timeout":5
-    },
-    "udp_settings":{
-        "ip":"127.0.0.1",
-        "port":11451,
-        "timeout":5
+    "net": {
+        "mode":"http",
+        "http_config":{
+            "url":"http://127.0.0.1:8080/api/v1/train/position",
+            "timeout":5
+        },
+        "udp_config":{
+            "ip":"127.0.0.1",
+            "port":11451,
+            "timeout":5
+        }
     }
 }
