@@ -30,9 +30,9 @@ class Settings:
     def load_config(self,config_path):
         """初始化，读取配置"""
         # 读取配置文件
-        with open(config_path, 'r') as f: config = json.load(f)
-        log_config = config["log"]
-        setting_config = config["settings"]
+        with open(config_path, 'r') as f: self.config = json.load(f)
+        log_config = self.config["log"]
+        setting_config = self.config["settings"]
         
         # 分配log配置
         if log_config["level"] == "info": level = logging.INFO
@@ -42,16 +42,16 @@ class Settings:
             format = log_config["format"],
             datefmt = log_config["datefmt"],
         )
-        self.config = config
         self.tick_time = setting_config["tick_time"]
         self.log_system = logging.getLogger(__name__)
 
         # 分配net配置
         self.net_mode:str = setting_config['net_mode']
         # 配置展开
-        self.http_config = HttpConfig(**config["http_settings"])
-        self.udp_config = UdpConfig(**config["udp_settings"])
+        self.http_config = HttpConfig(**self.config["http_settings"])
+        self.udp_config = UdpConfig(**self.config["udp_settings"])
 
     def quit(self,sig,frame):
         self.run = False # 关闭主线程
         self.log_system.info(f"程序正在关闭,正在等待主线程结束(当前tick结束),如果你每tick间设置时长较长,可以按ctrl+z结束程序")
+        raise SystemExit(0)

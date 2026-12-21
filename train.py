@@ -1,7 +1,6 @@
 import random
 import json
 import os
-import logging
 
 class Train():
     def __init__(self):
@@ -23,20 +22,9 @@ class Train():
         """打包函数，根据需求列表返回类内容"""
         result:dict = {}
         for i in need_list:
-            if i == "type": result[i] = self.type
-            elif i == "line": result[i] = self.line
-            elif i == "stop": result[i] = self.stop
-            elif i == "seat": result[i] = self.seat
-            elif i == "loop": result[i] = self.loop
-            elif i == "speed": result[i] = self.speed
-            elif i == "number": result[i] = self.number
-            elif i == "active": result[i] = self.active
-            elif i == "status": result[i] = self.status
-            elif i == "station": result[i] = self.station
-            elif i == "interval": result[i] = self.interval
-            elif i == "distance": result[i] = self.distance
-            elif i == "station_list": result[i] = self.station_list
-            else: result[i] = None
+            data = getattr(self,i)
+            result[i] = data
+
         return result
 
     def query_interval(self,line_info,interval_info) -> str: # 返回这个区间的名称
@@ -204,7 +192,7 @@ class StatusPool():
         self.can_use_number.append(number) # 编号加入可用队列
         self.used_number.remove(number) # 编号移出不可用队列
 
-    def restart_tarin(self,train:Train):
+    def restart_train(self,train:Train):
         train.line = self.opposite_line_dict[train.line] # 取反向线路
         train.distance = self.interval_info[train.interval]["distance"] # 取距离
         train.station_list.reverse() # 倒转列表
@@ -218,9 +206,7 @@ class StatusPool():
             for log in log_list:
                 message_list.append(log) # 先将日志加入返回队列
                 if log["action"] == "restart":
-                    self.restart_tarin(i)
-                #if log["action"] == "remove": # 列车到站时，对外抛出action:remove
-                #    self.remove_train(i)
+                    self.restart_train(i)
 
         return message_list
 

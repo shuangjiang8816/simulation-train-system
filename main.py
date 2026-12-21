@@ -5,15 +5,18 @@ import settings
 import example_net as net
 
 import os
+import sys
 import json
 import time
 import signal
 import random
+import logging
 import threading
 
 
 setting = settings.Settings()
 setting.load_config("config.json") # setting类需要调用load_config()初始化
+logger = logging.getLogger(__name__)
 
 # 信号注册
 signal.signal(signal.SIGINT,setting.quit)
@@ -36,15 +39,15 @@ def render(log_list):
     for log in log_list:
         if log["message"] != "":
             if log["type"] == "info":   
-                setting.log_system.info(log["message"])
+                logger.info(log["message"])
             elif log["type"] == "debug":
-                setting.log_system.debug(log["message"])
+                logger.debug(log["message"])
             elif log["type"] == "error":
-                setting.log_system.error(log["message"])
+                logger.error(log["message"])
             elif log["type"] == "warning":
-                setting.log_system.error(log["message"])
+                logger.error(log["message"])
             else:
-                setting.log_system.warning(f"未知的日志级别:{log["type"]},{log["message"]}")
+                logger.warning(f"未知的日志级别:{log["type"]},{log["message"]}")
 
 
 def command_thread():
@@ -88,46 +91,51 @@ def control_net():
         net.udp_post(status_pool, setting.udp_config)
 
 def main(): 
+    start = time.time()
+    info:list = [] # 循环内创建确保每次循环清空列表
+    status_pool.tick += 1
+
+    # 每次循环尝试添加一辆列车
+    if status_pool.can_use_number != []:
+        train_number = random.choice(status_pool.can_use_number) # 随机选择一辆列车，选取列车字典
+        for train_info in status_pool.train_info_list:
+            if train_info["number"] == train_number:
+                number = status_pool.train_info_list.index(train_info) # 获取索引
+                break
+        train_dict = status_pool.train_info_list[number] # number是索引，train_dict是字典
+
+        line_dict = train.random_line(status_pool)
+        if line_dict["code"] == 200:
+            line = line_dict["message"]
+            info.append({"type":"debug","message":f"已选取{line_dict['message']}线路"})
+        else:
+            info.append({"type":"debug","message":line_dict["message"]})
+
+        result = status_pool.add_train(train_dict["type"], train_dict["number"], line)
+        info.append({"type":"info","message":result["message"]})
+
+    message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
+
+    # 添加运行后日志到日志列表中
+    for i in message_list:
+        info.append(i)
+
+    net_thread = threading.Thread(target=control_net,daemon=True)
+    net_thread.start()
+
+    # 日志统一处理
+    render(info)
+
+    # 每次循环休眠
+    run_time = time.time()-start # 时间矫正
+    if setting.tick_time > run_time:
+        time.sleep(setting.tick_time - run_time)
+
+
+try:
     while setting.run:
-        start = time.time()
-        info:list = [] # 循环内创建确保每次循环清空列表
-        status_pool.tick += 1
+        main()
+except SystemExit:
+    setting.log_system.info("进程已结束，退出代码为0")
+    sys.exit(0)
 
-        # 每次循环尝试添加一辆列车
-        if status_pool.can_use_number != []:
-            train_number = random.choice(status_pool.can_use_number) # 随机选择一辆列车，选取列车字典
-            for train_info in status_pool.train_info_list:
-                if train_info["number"] == train_number:
-                    number = status_pool.train_info_list.index(train_info) # 获取索引
-                    break
-            train_dict = status_pool.train_info_list[number] # number是索引，train_dict是字典
-
-            line_dict = train.random_line(status_pool)
-            if line_dict["code"] == 200:
-                line = line_dict["message"]
-                info.append({"type":"debug","message":f"已选取{line_dict['message']}线路"})
-            else:
-                info.append({"type":"debug","message":line_dict["message"]})
-
-            result = status_pool.add_train(train_dict["type"], train_dict["number"], line)
-            info.append({"type":"info","message":result["message"]})
-
-        message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
-
-        # 添加运行后日志到日志列表中
-        for i in message_list:
-            info.append(i)
-
-        net_thread = threading.Thread(target=control_net,daemon=True)
-        net_thread.start()
-
-        # 日志统一处理
-        render(info)
-
-        # 每次循环休眠
-        run_time = time.time()-start # 时间矫正
-        if setting.tick_time > run_time:
-            time.sleep(setting.tick_time - run_time)
-
-main()
-setting.log_system.info("进程已结束")
