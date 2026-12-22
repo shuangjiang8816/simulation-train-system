@@ -1,24 +1,26 @@
 from core.error import ConfigUnreasonable
 
+from dataclasses import dataclass
+
 import random
 import json
 import os
 
 class Train():
-    def __init__(self):
-        self.number:str # 火车编号
-        self.type:str # 火车类型
-        self.line:str # 标识火车运行的线路
-        self.speed:int # 记录火车运行速度
+    def __init__(self, **kwargs):
+        self.station_list:list = kwargs['station_list'] # 记录站点列表
+        self.station:str = kwargs['station'] # 标识当前所在站点
+        self.active:bool = kwargs['active'] # 记录火车是否停运
+        self.number:str = kwargs['number'] # 火车编号
+        self.status:str = kwargs['status'] # 记载当前状态，station为再站点，prepare为准备出发，interval为区间行驶
+        self.speed:int = kwargs['speed'] # 记录火车运行速度
+        self.seat:dict = kwargs['seat'] # 记录座位占用情况
+        self.loop:bool = kwargs['loop'] # 检测是否是环线
+        self.type:str = kwargs['type'] # 火车类型
+        self.line:str = kwargs['line'] # 标识火车运行的线路
+        self.stop:int = kwargs['stop'] # 标识在该站点停顿时长
         self.interval:str = "" # 标识当前所在的区间
         self.distance:int = 0 # 记录当前区间的剩余距离
-        self.station:str # 标识当前所在站点
-        self.stop:int # 标识在该站点停顿时长
-        self.active:bool # 记录火车是否停运
-        self.seat:dict # 记录座位占用情况
-        self.loop:bool # 检测是否是环线
-        self.status:str # 记载当前状态，station为再站点，prepare为准备出发，interval为区间行驶
-        self.station_list:list = [] # 记录站点列表
 
     def package(self,need_list:list):
         """打包函数，根据需求列表返回类内容"""
@@ -81,7 +83,6 @@ class Train():
     def __leave_station(self,status_pool) -> dict:
         """离开站点，即驶入区间"""
         log_dict:dict = {"type":"info","message":"","action":""}
-
         # 查找下一个区间，如果为终点站且不为环线，则走else分支掉头
         if self.station != self.station_list[-1] or self.loop:
             interval:str = self.query_interval(status_pool.line_info,status_pool.interval_info)
@@ -154,28 +155,30 @@ class StatusPool():
 
     def __create(self,train_type:str,train_number:str,line:str) -> Train:
         """创建列车实例"""
-
-        # 根据列车类型创建列车实例
-        train = Train()
-        train.type = train_type
-        train.line = line
-
         for i in self.line_info: # 循环路线列表
             if i["name"] == line: # 确定路线
-                train.station_list = i["station"] # 解析站点列表
-                train.station = train.station_list[0] # 取路线列表第一站为起始站
-                if i["loop"]:
-                    train.loop = True
-                else: train.loop = False
+                _station_list = i["station"] # 解析站点列表
+                _station = _station_list[0] # 取路线列表第一站为起始站
+                if i["loop"]: _loop = True
+                else: _loop = False
+                break
 
-        train.stop = 5 # 始发站固定5分钟
-        train.speed = self.train[train_type]["speed"]
-        train.active = True
-        train.status = "station"
-        train.seat = self.train[train_type]["carriage"]
-        train.number = train_number
+        # 根据列车类型创建列车实例, 改用构造字典然后解包的方式创建，以此来提升可读性
+        train_dict = {
+            "seat": self.train[train_type]["carriage"],
+            "speed": self.train[train_type]["speed"],
+            "station_list": _station_list,
+            "number": train_number,
+            "station": _station,
+            "status": "station",
+            "type": train_type,
+            "active": True,
+            "loop": _loop,
+            "line": line,
+            "stop": 5, # 始发站固定5分钟
+        }
 
-        return train
+        return Train(**train_dict)
 
     def add_train(self,train_type:str,train_number:str,line:str) -> dict:
         """添加列车"""

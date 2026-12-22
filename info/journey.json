@@ -25,7 +25,9 @@
                 "THS7",
                 "THS6",
                 "THS5",
-                "THS2"
+                "THS2",
+                "THS4",
+                "THS1"
             ],
             "active": true,
             "loop": true
