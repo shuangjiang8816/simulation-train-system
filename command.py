@@ -1,6 +1,9 @@
 import os
 import json
 import train
+import logging
+
+logger = logging.getLogger(__name__) # 日志初始化
 
 with open(os.path.join("info","command.json"),'r') as f:
     command_help = json.load(f)

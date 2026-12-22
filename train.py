@@ -1,3 +1,5 @@
+from core.error import ConfigUnreasonable
+
 import random
 import json
 import os
@@ -29,12 +31,17 @@ class Train():
 
     def query_interval(self,line_info,interval_info) -> str: # 返回这个区间的名称
         """在站点时，用于查询列车将驶入的区间"""
-        number = self.station_list.index(self.station)
-        next_station = self.station_list[number+1] # 获取下一站
-        for k,v in interval_info.items():
-            if self.station in v["station"] and next_station in v["station"]: # 根据两端站点确定区间
-                return k
-                
+        try:
+            number = self.station_list.index(self.station)
+            next_station = self.station_list[number+1] # 获取下一站
+            for k,v in interval_info.items():
+                if self.station in v["station"] and next_station in v["station"]: # 根据两端站点确定区间
+                    return k
+        except IndexError as e:
+            # 如果没有ruturn,走到了这里，意味着配置文件不合理，返回抛出错误强制终止
+            raise ConfigUnreasonable(f"\n系统无法找到{self.station}的下一站!可能是路线配置文件错误！\n列车:{self.number}\t站点:{self.station}")
+        raise ConfigUnreasonable(f"\n系统无法找到{self.station}的下一站!可能是路线配置文件错误！\n列车:{self.number}\t站点:{self.station}")
+
     def query_station(self,line_info,interval_info) -> str:
         """在区间时，用于查询列车将驶入的站点"""
         # 循环区间列表，获取站点信息
@@ -50,6 +57,7 @@ class Train():
                 number += 1 
             if number == 2:
                 return i
+        raise ConfigUnreasonable(f"\n系统无法找到{self.station}的下一站!可能是路线配置文件错误！\n列车:{self.number}\t站点:{self.station}")
 
     def __arrive_station(self,status_pool) -> dict:
         """到达站点，即驶出区间"""
@@ -74,6 +82,7 @@ class Train():
         """离开站点，即驶入区间"""
         log_dict:dict = {"type":"info","message":"","action":""}
 
+        # 查找下一个区间，如果为终点站且不为环线，则走else分支掉头
         if self.station != self.station_list[-1] or self.loop:
             interval:str = self.query_interval(status_pool.line_info,status_pool.interval_info)
 
@@ -92,9 +101,8 @@ class Train():
             log_dict = {"type":"info","message":f"{self.number}列车到达终点站{self.station},{self.number}准备返回","action":"restart"}
         return log_dict
 
-    def run(self,status_pool) -> str:
+    def run(self,status_pool) -> list:
         """列车运行计算"""
-
         log_list:list = []
 
         log_list.append({"type":"debug","message":f"距离下一站的距离:{self.distance}m","action":""})

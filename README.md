@@ -27,14 +27,16 @@ python3 main.py
         "tick_time":1,                                     // 运行速率 s/t
         "net_mode":"http"                                  // 网络通信模式：空，http,udp
     },
-    "http_settings":{
-        "url":"http://127.0.0.1:8080/api/v1/train/position",// http协议下目标url
-        "timeout":5                                         // http协议下超时时间
-    },
-    "udp_settings":{
-        "ip":"127.0.0.1",                                   // UDP协议下目标ip
-        "port":11451,                                       // UDP协议下目标端口
-        "timeout":5                                         // UDP协议下超时时间
+    "net":{
+        "http_config":{
+            "url":"http://127.0.0.1:8080/api/v1/train/position",// http协议下目标url
+            "timeout":5                                         // http协议下超时时间
+        },
+        "udp_config":{
+            "ip":"127.0.0.1",                                   // UDP协议下目标ip
+            "port":11451,                                       // UDP协议下目标端口
+            "timeout":5                                         // UDP协议下超时时间
+        }
     }
 }
 ```

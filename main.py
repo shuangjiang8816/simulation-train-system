@@ -12,6 +12,7 @@ import signal
 import random
 import logging
 import threading
+from typing import Any
 
 global_manager = manager.GlobalManager() # 创建全局管理器
 global_manager.load_config('config.json')
@@ -24,9 +25,9 @@ signal.signal(signal.SIGTERM, global_manager.exit_system)
 
 logger.debug("开始初始化...")
 
-with open(os.path.join("info","journey.json")) as f: journey:dict[str, any] = json.load(f)
-with open(os.path.join("info","info.json"),'r') as f: info:dict[str, any] = json.load(f)
-with open(os.path.join("info","train.json"),'r') as f: train_info:dict[str, any] = json.load(f)
+with open(os.path.join("info","journey.json")) as f: journey:dict[str, Any] = json.load(f)
+with open(os.path.join("info","info.json"),'r') as f: info:dict[str, Any] = json.load(f)
+with open(os.path.join("info","train.json"),'r') as f: train_info:dict[str, Any] = json.load(f)
 
 # 创建一个状态机
 status_pool = train.StatusPool(info,journey,train_info)
@@ -78,8 +79,8 @@ def command_thread():
         except Exception as e:
             log_list.append({"type":"error","message":f"发生错误！{e}"})
         render(log_list)
-command_thread = threading.Thread(target=command_thread,daemon=True)
-command_thread.start()
+command_threading = threading.Thread(target=command_thread,daemon=True)
+command_threading.start()
 logger.info(f"命令系统已启动")
 
 def control_net():

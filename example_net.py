@@ -28,7 +28,7 @@ def __render_log(log_list: list):
                 logger.warning(f"未知的日志级别:{log["type"]},{log["message"]}")
 
 # 采用HTTP协议对外发送数据
-def http_post(status_pool:StatusPool,http_config: dict) -> list:
+def http_post(status_pool:StatusPool,http_config: dict):
     """采用HTTP协议对外发送数据,返回日志信息"""
     import requests
     log:list = []
