@@ -9,7 +9,7 @@
         "tick_time":1
     },
     "net": {
-        "mode":"http",
+        "mode":"",
         "http_config":{
             "url":"http://127.0.0.1:8080/api/v1/train/position",
             "timeout":5

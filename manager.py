@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 import json
+import signal
 import logging
 
 logger = logging.getLogger(__name__)
@@ -26,6 +27,10 @@ class GlobalManager:
         self.settings_config: SettingsConfig
         self.net_config: NetConfig
 
+        # 信号注册
+        signal.signal(signal.SIGINT, self.exit_system)
+        signal.signal(signal.SIGTERM, self.exit_system)
+
     def load_config(self, config_path):
         """载入配置文件，分配给相应的字段/数据类"""
         # 读取全局配置
@@ -46,5 +51,5 @@ class GlobalManager:
 
     def exit_system(self,sig,frame):
         self.run = False # 关闭主线程
-        logger.info(f"程序正在关闭,正在等待主线程结束(当前tick结束),如果你每tick间设置时长较长,可以按ctrl+z结束程序")
+        logger.info(f"程序正在关闭...")
         raise SystemExit(0)

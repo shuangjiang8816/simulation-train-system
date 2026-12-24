@@ -1,27 +1,22 @@
 # 导入专属模块
 import train
-import command
 import manager
-import example_net as net
+from core import command
+from core import example_net as net
 
 import os
 import sys
 import json
 import time
-import signal
 import random
 import logging
 import threading
 from typing import Any
 
 global_manager = manager.GlobalManager() # 创建全局管理器
-global_manager.load_config('config.json')
+global_manager.load_config('config.json') # 加载配置
 
 logger = logging.getLogger(__name__) # 日志初始化
-
-# 信号注册
-signal.signal(signal.SIGINT, global_manager.exit_system)
-signal.signal(signal.SIGTERM, global_manager.exit_system)
 
 logger.debug("开始初始化...")
 
@@ -31,7 +26,6 @@ with open(os.path.join("info","train.json"),'r') as f: train_info:dict[str, Any]
 
 # 创建一个状态机
 status_pool = train.StatusPool(info,journey,train_info)
-status_pool.max_number = global_manager.settings_config.max_train_number
 
 logger.info("初始化完成")
 
@@ -95,7 +89,7 @@ def control_net():
 
 def main(): 
     start = time.time()
-    info:list = [] # 循环内创建确保每次循环清空列表
+    log_list:list = [] # 循环内创建确保每次循环清空列表
     status_pool.tick += 1
 
     # 每次循环尝试添加一辆列车
@@ -110,24 +104,24 @@ def main():
         line_dict = train.random_line(status_pool)
         if line_dict["code"] == 200:
             line = line_dict["message"]
-            info.append({"type":"debug","message":f"已选取{line_dict['message']}线路"})
+            log_list.append({"type":"debug","message":f"已选取{line_dict['message']}线路"})
         else:
-            info.append({"type":"debug","message":line_dict["message"]})
+            log_list.append({"type":"debug","message":line_dict["message"]})
 
-        result = status_pool.add_train(train_dict["type"], train_dict["number"], line)
-        info.append({"type":"info","message":result["message"]})
+        result = status_pool.add_train(train_dict, line=line, max_number=global_manager.settings_config.max_train_number)
+        log_list.append({"type":"info","message":result["message"]})
 
     message_list = status_pool.train_run(status_pool) # 每tick计算列车运行情况
 
     # 添加运行后日志到日志列表中
     for i in message_list:
-        info.append(i)
+        log_list.append(i)
 
     net_thread = threading.Thread(target=control_net,daemon=True)
     net_thread.start()
 
     # 日志统一处理
-    render(info)
+    render(log_list)
 
     # 每次循环休眠
     run_time = time.time()-start # 时间矫正
@@ -138,7 +132,6 @@ def main():
 try:
     while global_manager.run:
         main()
-except SystemExit:
-    logger.info("进程已结束，退出代码为0")
+except SystemExit as e:
+    logger.info(f"进程已结束，退出代码为{e}")
     sys.exit(0)
-
