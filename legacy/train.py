@@ -1,4 +1,4 @@
-from core.error import ConfigUnreasonable
+from legacy.core.error import ConfigUnreasonable
 
 from dataclasses import dataclass
 

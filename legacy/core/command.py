@@ -1,6 +1,6 @@
 import os
 import json
-import train
+import legacy.train as train
 import logging
 
 logger = logging.getLogger(__name__) # 日志初始化

@@ -1,8 +1,8 @@
 # 导入专属模块
-import train
-import manager
-from core import command
-from core import example_net as net
+import legacy.train as train
+import legacy.manager as manager
+from legacy.core import command
+from legacy.core import example_net as net
 
 import os
 import sys

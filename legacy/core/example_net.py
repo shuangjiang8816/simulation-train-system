@@ -1,4 +1,4 @@
-from train import StatusPool
+from legacy.train import StatusPool
 
 import logging
 

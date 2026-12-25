@@ -1,0 +1,30 @@
+[project]
+name = "simulation-train-system"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Sequence", email = "3863887959@qq.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "pydantic>=2.14.4",
+    "rezult>=0.5.0",
+    "structlog>=26.1.0",
+]
+
+[project.scripts]
+simulation-train-system = "simulation_train_system:main"
+
+[[tool.uv.index]]
+url = "https://pypi.tuna.tsinghua.edu.cn/simple"
+default = true
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "orjson>=3.13.0",
+]
