@@ -1,0 +1,15 @@
+[project]
+name = "simulation-train-system"
+version = "0.1.0"
+description = "An easy python program to simulation train system."
+readme = "README.md"
+authors = [
+    { name = "霜降awa" },
+    { name = "Sequence", email = "3863887959@qq.com" }
+]
+requires-python = ">=3.15"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
