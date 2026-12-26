@@ -31,9 +31,9 @@ class NextIntervalNotFound(BaseModel):
             Self: 构建好的错误
         """
         return cls(
-            number=train.number,
+            number=train.train.number,
             current_station=train.current_station,
-            last_interval=train.line.interval_endswith(train.current_station),
+            last_interval=train.train.line.interval_endswith(train.current_station),
         )
 
 

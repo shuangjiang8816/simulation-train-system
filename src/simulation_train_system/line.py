@@ -3,8 +3,9 @@ from typing import Any, Self
 from pydantic import BaseModel, ValidationError, field_validator
 from rezult import Err, Nothing, Ok, Option, Result, Some
 
-from simulation_train_system.utils.derivers import Getattrs
-from simulation_train_system.utils.errors import EmptyIntervalList
+from .train import Train
+from .utils.derivers import Getattrs
+from .utils.errors import EmptyIntervalList
 
 
 class Station(BaseModel, Getattrs[str]):
@@ -25,6 +26,12 @@ class Interval(BaseModel, Getattrs[Station]):
 
     end: Station
     """区间终点站"""
+
+    distance: int
+    """区间长度"""
+
+    using: Option[Train] = Nothing()
+    """当前占用此区间的火车，Nothing() 为无占用"""
 
 
 class Line(BaseModel, Getattrs[str | list[Interval] | bool]):
